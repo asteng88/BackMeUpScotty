@@ -432,7 +432,7 @@ class BackMeUpScottyApp:
 
         # Keep the source list compact; the transfer monitor gets the extra room.
         list_container = tk.Frame(self.left_panel)
-        list_container.pack(fill=tk.X)
+        list_container.pack(fill=tk.BOTH, expand=True)
 
         self.src_listbox = tk.Listbox(
             list_container,
@@ -440,9 +440,9 @@ class BackMeUpScottyApp:
             relief=tk.FLAT,
             highlightthickness=1,
             activestyle="none",
-            height=16, # height of the source folder listbox in lines
+            height=11,  # height of the source folder listbox in lines
         )
-        self.src_listbox.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.src_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         self.src_scroll = tk.Scrollbar(list_container, command=self.src_listbox.yview)
         self.src_scroll.pack(side=tk.RIGHT, fill=tk.Y)
@@ -487,14 +487,17 @@ class BackMeUpScottyApp:
         )
         self.btn_clr_src.pack(side=tk.LEFT)
 
-        # Destination Folder
+        # Destination Folders (up to 2 locations)
         self.dst_header = tk.Label(
-            self.left_panel, text="20 PEEK DESTINATION ARCHIVE FOLDER", anchor="w"
+            self.left_panel, text="20 PEEK DESTINATION ARCHIVE FOLDERS (UP TO 2)", anchor="w"
         )
         self.dst_header.pack(fill=tk.X, pady=(2, 4))
 
         dst_row = tk.Frame(self.left_panel)
         dst_row.pack(fill=tk.X, pady=(0, 4))
+
+        self.dst1_lbl = tk.Label(dst_row, text="LOC 1:", width=7, anchor="w")
+        self.dst1_lbl.pack(side=tk.LEFT, padx=(0, 4))
 
         self.dst_var = tk.StringVar(value=self.config.destination_folder)
         self.dst_entry = tk.Entry(
@@ -506,6 +509,17 @@ class BackMeUpScottyApp:
         self.dst_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6), ipady=4)
         self.dst_var.trace_add("write", lambda *_: self._save_paths_from_ui())
 
+        self.btn_clear_dst = tk.Button(
+            dst_row,
+            text="X",
+            command=self._clear_destination,
+            relief=tk.FLAT,
+            padx=6,
+            pady=3,
+            cursor="hand2",
+        )
+        self.btn_clear_dst.pack(side=tk.RIGHT)
+
         self.btn_browse_dst = tk.Button(
             dst_row,
             text="BROWSE...",
@@ -515,7 +529,45 @@ class BackMeUpScottyApp:
             pady=3,
             cursor="hand2",
         )
-        self.btn_browse_dst.pack(side=tk.RIGHT)
+        self.btn_browse_dst.pack(side=tk.RIGHT, padx=(0, 4))
+
+        dst2_row = tk.Frame(self.left_panel)
+        dst2_row.pack(fill=tk.X, pady=(0, 4))
+
+        self.dst2_lbl = tk.Label(dst2_row, text="LOC 2:", width=7, anchor="w")
+        self.dst2_lbl.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.dst2_var = tk.StringVar(value=self.config.destination_folder_2)
+        self.dst2_entry = tk.Entry(
+            dst2_row,
+            textvariable=self.dst2_var,
+            relief=tk.FLAT,
+            highlightthickness=1,
+        )
+        self.dst2_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6), ipady=4)
+        self.dst2_var.trace_add("write", lambda *_: self._save_paths_from_ui())
+
+        self.btn_clear_dst2 = tk.Button(
+            dst2_row,
+            text="X",
+            command=self._clear_destination_2,
+            relief=tk.FLAT,
+            padx=6,
+            pady=3,
+            cursor="hand2",
+        )
+        self.btn_clear_dst2.pack(side=tk.RIGHT)
+
+        self.btn_browse_dst2 = tk.Button(
+            dst2_row,
+            text="BROWSE...",
+            command=self._browse_destination_2,
+            relief=tk.FLAT,
+            padx=10,
+            pady=3,
+            cursor="hand2",
+        )
+        self.btn_browse_dst2.pack(side=tk.RIGHT, padx=(0, 4))
 
         # --- RIGHT PANEL: Mode, Incremental Criteria, Schedule, Actions ---
         self.right_panel = tk.Frame(self.mid_frame, padx=10, pady=8, highlightthickness=1)
@@ -829,13 +881,17 @@ class BackMeUpScottyApp:
             selectforeground=t["accent_bright"],
             highlightbackground=t["accent"],
         )
-        self.dst_entry.configure(
-            font=f_norm,
-            bg=t["input_bg"],
-            fg=t["input_fg"],
-            insertbackground=t["input_fg"],
-            highlightbackground=t["accent"],
-        )
+        for dst_lbl in (self.dst1_lbl, self.dst2_lbl):
+            dst_lbl.configure(font=f_small, bg=t["paper"], fg=t["ink"])
+
+        for entry in (self.dst_entry, self.dst2_entry):
+            entry.configure(
+                font=f_norm,
+                bg=t["input_bg"],
+                fg=t["input_fg"],
+                insertbackground=t["input_fg"],
+                highlightbackground=t["accent"],
+            )
 
         for frame_w in (
             self.left_panel.winfo_children()
@@ -869,7 +925,15 @@ class BackMeUpScottyApp:
             activeforeground=t["button_active_fg"],
         )
 
-        for btn in (self.btn_add_src, self.btn_rem_src, self.btn_clr_src, self.btn_browse_dst):
+        for btn in (
+            self.btn_add_src,
+            self.btn_rem_src,
+            self.btn_clr_src,
+            self.btn_browse_dst,
+            self.btn_browse_dst2,
+            self.btn_clear_dst,
+            self.btn_clear_dst2,
+        ):
             btn.configure(
                 font=f_small,
                 bg=t["button_bg"],
@@ -1014,7 +1078,15 @@ class BackMeUpScottyApp:
         cassette_image = self._get_cassette_tape_image()
         cassette_w, cassette_h, cassette_y = 180, 138, 62
         source_x, target_x = 14, w - cassette_w - 14
-        for x, label in ((source_x, "SOURCE TAPE"), (target_x, "BACKUP TAPE")):
+        active_dest_count = (
+            stats.destinations_count
+            if (running or stats.phase != "IDLE")
+            else max(1, len(self.config.active_destinations()))
+        )
+        backup_tape_label = (
+            f"BACKUP TAPES x{active_dest_count}" if active_dest_count > 1 else "BACKUP TAPE"
+        )
+        for x, label in ((source_x, "SOURCE TAPE"), (target_x, backup_tape_label)):
             c.create_text(x + cassette_w / 2, 55, text=label,
                           font=(font_fam, 8, "bold"), fill=t["highlight"])
             if cassette_image is not None:
@@ -1212,15 +1284,32 @@ class BackMeUpScottyApp:
         self._save_paths_from_ui()
 
     def _browse_destination(self) -> None:
-        folder = filedialog.askdirectory(title="Select Destination Backup Folder")
+        folder = filedialog.askdirectory(title="Select Primary Destination Backup Folder (Location 1)")
         if folder:
             self.dst_var.set(os.path.normpath(folder))
             self._save_paths_from_ui()
 
+    def _clear_destination(self) -> None:
+        self.dst_var.set("")
+        self._save_paths_from_ui()
+
+    def _browse_destination_2(self) -> None:
+        folder = filedialog.askdirectory(title="Select Secondary Destination Backup Folder (Location 2)")
+        if folder:
+            self.dst2_var.set(os.path.normpath(folder))
+            self._save_paths_from_ui()
+
+    def _clear_destination_2(self) -> None:
+        self.dst2_var.set("")
+        self._save_paths_from_ui()
+
     def _save_paths_from_ui(self) -> None:
         self.config.source_folders = list(self.src_listbox.get(0, tk.END))
         self.config.destination_folder = self.dst_var.get().strip()
+        self.config.destination_folder_2 = self.dst2_var.get().strip()
         self.config.save()
+        if hasattr(self, "progress_canvas") and not self._backup_is_active():
+            self._draw_progress_deck()
 
     def _on_options_changed(self) -> None:
         self.config.backup_mode = self.backup_mode_var.get()
@@ -1245,7 +1334,7 @@ class BackMeUpScottyApp:
     def _run_scheduled_backup(self, mode: str) -> None:
         if self._backup_is_active():
             return
-        if not self.config.source_folders or not self.config.destination_folder:
+        if not self.config.source_folders or not self.config.active_destinations():
             return
         self.start_backup(mode, triggered_by_schedule=True)
 
@@ -1257,7 +1346,7 @@ class BackMeUpScottyApp:
 
         self._save_paths_from_ui()
         sources = self.config.source_folders
-        dest = self.config.destination_folder
+        destinations = self.config.active_destinations()
 
         if not sources:
             if not triggered_by_schedule:
@@ -1268,12 +1357,12 @@ class BackMeUpScottyApp:
                 )
             return
 
-        if not dest:
+        if not destinations:
             if not triggered_by_schedule:
                 self.show_window()
                 messagebox.showwarning(
                     "No Destination Folder",
-                    "Please choose a Destination Folder for the backup.",
+                    "Please choose at least one Destination Folder for the backup.",
                 )
             return
 
@@ -1286,6 +1375,8 @@ class BackMeUpScottyApp:
             compare_criteria=criteria,
             phase="SCANNING",
             start_time=time.perf_counter(),
+            destinations_count=len(destinations),
+            destinations=list(destinations),
         )
         self._draw_border_and_divider()
         self._draw_progress_deck()
@@ -1298,7 +1389,7 @@ class BackMeUpScottyApp:
         def _worker() -> None:
             final_stats = self.engine.run_backup(
                 source_folders=sources,
-                destination_root=dest,
+                destination_root=destinations,
                 mode=chosen_mode,
                 compare_criteria=criteria,
                 on_progress=_on_progress,
@@ -1319,8 +1410,9 @@ class BackMeUpScottyApp:
             self.taskbar_overlay.set_state(hwnd, TaskbarProgressOverlay.TBPF_NOPROGRESS)
 
         rgba = create_tray_icon_rgba(self.config.theme, progress=None)
+        loc_note = f" ({stats.destinations_count} locs)" if stats.destinations_count > 1 else ""
         summary = (
-            f"BackMeUpScotty - Last {stats.mode.title()}: "
+            f"BackMeUpScotty - Last {stats.mode.title()}{loc_note}: "
             f"{stats.files_copied} copied, {stats.files_skipped} skipped ({stats.elapsed:.1f}s)"
         )
         self.tray.update_icon_and_tip(rgba, summary)
@@ -1329,9 +1421,14 @@ class BackMeUpScottyApp:
             self._show_backup_complete_sprite(stats)
 
         if triggered_by_schedule or not self.root.winfo_viewable():
+            dest_phrase = (
+                f" across {stats.destinations_count} locations"
+                if stats.destinations_count > 1
+                else ""
+            )
             self.tray.show_balloon(
                 f"Backup Complete ({stats.mode.upper()})",
-                f"Copied {stats.files_copied} files ({format_bytes(stats.bytes_copied)}), "
+                f"Copied {stats.files_copied} files{dest_phrase} ({format_bytes(stats.bytes_copied)}), "
                 f"skipped {stats.files_skipped} unchanged in {stats.elapsed:.2f}s.",
             )
 
@@ -1365,9 +1462,15 @@ class BackMeUpScottyApp:
         else:
             canvas.create_text(430, 230, text="*** BACKUP COMPLETE! ***", fill=t["accent_bright"],
                                font=(t["font_family"], 15, "bold"))
-        canvas.create_text(430, 485,
-                           text=f"{stats.files_copied} FILES SAVED  |  {stats.files_skipped} UNCHANGED  |  {stats.elapsed:.1f} SEC",
-                           fill="#FFFFFF", font=(t["font_family"], 9, "bold"))
+        dest_badge = f" ({stats.destinations_count} DESTS)" if stats.destinations_count > 1 else ""
+        err_badge = f"  |  {stats.errors} ERR" if stats.errors > 0 else ""
+        canvas.create_text(
+            430,
+            485,
+            text=f"{stats.files_copied} FILES SAVED{dest_badge}  |  {stats.files_skipped} UNCHANGED  |  {stats.elapsed:.1f} SEC{err_badge}",
+            fill="#FFFFFF",
+            font=(t["font_family"], 9, "bold"),
+        )
         canvas.create_text(430, 515, text="PRESS ANY KEY / CLICK TO CONTINUE", fill=t["warning"],
                            font=(t["font_family"], 9, "bold"))
 

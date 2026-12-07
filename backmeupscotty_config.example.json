@@ -2,6 +2,7 @@
   "theme": "ZX Spectrum",
   "source_folders": [],
   "destination_folder": "",
+  "destination_folder_2": "",
   "backup_mode": "incremental",
   "compare_criteria": "both",
   "worker_threads": 8,

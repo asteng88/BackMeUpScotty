@@ -29,4 +29,4 @@ jobs:
         run: uv sync --locked --python ${{ matrix.python-version }}
 
       - name: Run backup engine checks
-        run: uv run --locked --no-sync python -c "import sys; sys.path.insert(0, 'tests'); import test_app; test_app.test_backup_engine(); test_app.test_backup_engine_allows_different_drives()"
+        run: uv run --locked --no-sync python -c "import sys; sys.path.insert(0, 'tests'); import test_app; test_app.test_backup_engine(); test_app.test_backup_engine_allows_different_drives(); test_app.test_dual_destination_backup(); test_app.test_config_dual_destinations()"

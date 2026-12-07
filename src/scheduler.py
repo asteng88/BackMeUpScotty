@@ -43,6 +43,7 @@ class AppConfig:
     theme: str = "ZX Spectrum"            # "ZX Spectrum" or "C64"
     source_folders: list[str] = field(default_factory=list)
     destination_folder: str = ""
+    destination_folder_2: str = ""
     backup_mode: str = "incremental"      # "full" or "incremental"
     compare_criteria: str = "both"        # "both", "size", "timestamp"
     worker_threads: int = 8
@@ -56,6 +57,20 @@ class AppConfig:
     daily_time: str = "02:00"             # HH:MM (24-hour)
     scheduled_backup_mode: str = "incremental"  # "full" or "incremental"
     last_scheduled_run: str = ""
+
+    def active_destinations(self) -> list[str]:
+        """Return configured non-empty destination folders in order, deduplicated."""
+        dests: list[str] = []
+        seen: set[str] = set()
+        for raw in (self.destination_folder, self.destination_folder_2):
+            cleaned = raw.strip()
+            if not cleaned:
+                continue
+            norm = os.path.normcase(os.path.abspath(cleaned))
+            if norm not in seen:
+                seen.add(norm)
+                dests.append(cleaned)
+        return dests
 
     def save(self) -> None:
         path = get_config_path()

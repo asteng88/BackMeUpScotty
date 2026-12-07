@@ -1,6 +1,6 @@
 [project]
 name = "backmeupscotty"
-version = "0.2.0"
+version = "0.3.0"
 description = "Windows 8-bit themed folder backup application"
 readme = "README.md"
 authors = [

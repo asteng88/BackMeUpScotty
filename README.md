@@ -12,7 +12,8 @@ A fast, low-memory folder backup application with switchable **ZX Spectrum 48K**
 - **High-Speed Kernel Transfer Engine**:
   - Uses iterative `os.scandir` directory delta scanning (`O(depth)` memory usage) and pre-caches destination directory entries per folder to avoid per-file `stat` overhead.
   - Multi-threaded worker pool (`ThreadPoolExecutor`) invoking native Win32 `CopyFileW` kernel-level DMA transfers with full long-path (`\\?\`) support.
-- **Full & Incremental Backups**:
+- **Full & Incremental Backups (Up to 2 Destinations)**:
+  - Back up your source folders to **1 or 2 destination locations** in a single run (e.g., an external USB drive plus a local NAS or second internal drive), with independent delta scanning per destination and automatic deduplication.
   - Choose between **Full Backup** or **Incremental Backup** detecting changes via:
     - **Size OR Timestamp (Both)**
     - **File Size Only**
